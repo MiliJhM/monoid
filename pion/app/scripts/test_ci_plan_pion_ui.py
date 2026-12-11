@@ -132,6 +132,14 @@ class PlanPionUiTest(unittest.TestCase):
                 msg=p,
             )
 
+    def test_app_recordings_run_the_contract_too(self) -> None:
+        for p in ("pion/app/e2e/traces/open-chat.trace", "pion/app/e2e/tapes/scroll.trace"):
+            res = plan_paths([p])
+            self.assertTrue(res["client_core_contract"], msg=p)
+            self.assertTrue(res["ui_check"], msg=p)
+            self.assertFalse(res["client_core_test"], msg=p)
+        self.assertFalse(plan_paths(["pion/app/e2e/flows/x.txt"])["client_core_contract"])
+
     def test_station_reads_run_the_fullstack_step_alone(self) -> None:
         # (the station's store and reads the app's full-stack test runs over: that step, nothing of the app's else)
         for p in (
