@@ -4208,10 +4208,11 @@ jobs:
             exit "$rc"
           ) > "$RUNNER_TEMP/beside.log" 2>&1 &
           PID_BESIDE=$!
-          node --test --test-timeout=60000 pion/client-core/test/live-contract-cloud-station.test.mjs
-          echo "Live contract: $(( $(date +%s) - T0 ))s"
+          # (a failed contract still waits for what runs beside it, so each says how it ended and when)
           rc=0
-          wait "$PID_BESIDE" || rc=$?
+          node --test --test-timeout=60000 pion/client-core/test/live-contract-cloud-station.test.mjs || rc=$?
+          echo "Live contract: $(( $(date +%s) - T0 ))s"
+          wait "$PID_BESIDE" || rc=1
           echo "Beside the contract: $(( $(date +%s) - T0 ))s"
           cat "$RUNNER_TEMP/beside.log" "$RUNNER_TEMP/stateful.log" "$RUNNER_TEMP/parity.log" 2>/dev/null || true
           exit "$rc"
