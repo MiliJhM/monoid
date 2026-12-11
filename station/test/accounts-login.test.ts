@@ -35,6 +35,9 @@ test("a subscription sign-in relays the link, the code and the result", async ()
     assert.equal(heard[0], "sub");
     await logins.submitCode("sub", "wrong#y", "zh");
     assert.ok((await wait("sub", "failed")).error!.includes("invalid code"));
+    // clearFinished drops a stale "done" only: a failed sign-in's reason stands.
+    logins.clearFinished("sub");
+    assert.equal(logins.get("sub")!.state, "failed");
     await assert.rejects(logins.submitCode("sub", "x", "zh"), /未在等待授权码/);
     await logins.start(sub, "zh");
     await wait("sub", "needs_code");

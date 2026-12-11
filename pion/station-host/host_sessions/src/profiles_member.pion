@@ -924,15 +924,17 @@ fn ProfileDoor::done(self : ProfileDoor, w : World, db : sql_db::Db, owner : Tur
       let next_state = field(check,"state")
       if !skip_keep { keep_checked_at(db,id,check,quota_text,borrowed,clock_now_ms(w)) }
       let prev_state = match prev_check { Some(c) => field(c,"state"); None => "" }
+      // (only a check that still says to sign in lets the finished sign-in go; one that passes keeps the mark, so
+      // an allowance read after it finding the login over drops the same finished sign-in in QuotaChecked below)
       match self.tokens.signed_in_at.get(id) {
-        Some(at) => {
+        Some(at) if next_state == "login" => {
           let _ = self.tokens.signed_in_at.remove(id)
           match self.logins.pending.get(id) {
-            Some(l) if next_state == "login" && l.state == "done" && l.started_at == at => { let _ = self.logins.pending.remove(id); self.logins.dirty = true }
+            Some(l) if l.state == "done" && l.started_at == at => { let _ = self.logins.pending.remove(id); self.logins.dirty = true }
             _ => ()
           }
         }
-        None => ()
+        _ => ()
       }
       if !skip_notify { match self.on_checked_transition(id,prev_state,prev_quota.is_some(),next_state,prof_opt,cloud_opt,words,clock_now_ms(w)) { Ok(_) => (); Err(e) => io_eprintln(w,e) } }
       if next_state == "ok" {
@@ -969,6 +971,20 @@ fn ProfileDoor::done(self : ProfileDoor, w : World, db : sql_db::Db, owner : Tur
       let (prev_c, prev_q) = status_of(db, id)
       let (changed, out, notify_err) = self.apply_quota_checked(db, id, text, owner.wall_ms(w), ticket, login_gen, prof_opt, cloud_opt, host_upkeep::config_lang(w, self.data), stands=!explicit_refresh)
       let _ = self.recheck_quota_over(db, id, text, changed, prev_c, prof_opt)
+      // (an allowance finding the login over marks the check `login` without a Checked of its own, so a finished
+      // sign-in kept from just before goes here too, as accounts/index.ts `keepCheck` drops it there)
+      let over_login = match base_codec::json_parse(text) { Ok(q) => prop(q, "signedOut") is Bool(true); Err(_) => false }
+      if over_login {
+        match self.tokens.signed_in_at.get(id) {
+          Some(at) => {
+            match self.logins.pending.get(id) {
+              Some(l) if l.state == "done" && l.started_at == at => { let _ = self.tokens.signed_in_at.remove(id); let _ = self.logins.pending.remove(id); self.logins.dirty = true }
+              _ => ()
+            }
+          }
+          None => ()
+        }
+      }
       self.on_explicit_quota_recovery(id, explicit_refresh, prev_q, out)
       match notify_err { Some(e) => io_eprintln(w, e); None => () }
       on_quota_updated(w, db, owner, id)

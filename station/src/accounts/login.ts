@@ -1133,11 +1133,11 @@ export class LoginManager {
     return true;
   }
 
-  /// Drops a finished sign-in record (for example once post-sign-in checks settle still needing login),
-  /// leaving any newer sign-in untouched.
+  /// Drops a finished "done" sign-in record (for example once post-sign-in checks settle still needing login),
+  /// leaving any newer sign-in, and a failed one's reason, untouched.
   clearFinished(profile: string, startedAt?: number) {
     const done = this.finished.get(profile);
-    if (!done) return;
+    if (!done || done.state !== "done") return;
     if (startedAt !== undefined && done.startedAt !== startedAt) return;
     this.finished.delete(profile);
     this.emit(profile);

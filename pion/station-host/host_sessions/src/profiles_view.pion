@@ -194,7 +194,7 @@ fn profile_view_with(
   } else {
     match station_drivers::ultra_plan_of(runtime, kind, field(access,"plan")) {
       Some(h) => station_drivers::ultra_login_command(h, dir)
-      None => match runtime { "claude" => "CLAUDE_CONFIG_DIR=" + dir + " claude auth login"; "codex" => "CODEX_HOME=" + dir + " codex login"; _ => "" }
+      None => match runtime { "claude" => "CLAUDE_CONFIG_DIR=" + dir + " claude auth login"; "codex" => "CODEX_HOME=" + dir + " codex login"; "agy" => "AGY_CLI_FORCE_FILE_TOKEN_STORAGE=1 SSH_CLIENT='127.0.0.1 0 0' HOME=" + dir + "/agy USERPROFILE=" + dir + "/agy agy"; _ => "" }
     }
   }
   // (Fast: a Codex subscription, or a Claude Code Anthropic key, OpenRouter key or subscription, whose Fast needs its

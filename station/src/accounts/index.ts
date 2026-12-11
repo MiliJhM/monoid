@@ -2116,8 +2116,15 @@ export class Accounts {
         forced = true;
       }
     }
+    // A check kept as needing login drops a finished "done" sign-in of this profile: the page reads that pair as
+    // still adding, so one kept outside the check right after sign-in (an allowance read finding the login over,
+    // an expiry found later) would otherwise spin on "Signed in, adding" for ever.
+    const dropStaleDone = () => {
+      if (check.state === "login") this.logins.clearFinished(id);
+    };
     if (!anew && sameProfileCheck(before, check)) {
       check.checkedAt = before!.checkedAt;
+      dropStaleDone();
       if (immediate && this.#pendingStatusWrites.has(id)) this.flushStatusWrites(true);
       return false;
     }
@@ -2139,6 +2146,7 @@ export class Accounts {
     ) {
       this.#unchecking = this.uncheckOutdated().catch(() => {});
     }
+    dropStaleDone();
     this.changed();
     return true;
   }

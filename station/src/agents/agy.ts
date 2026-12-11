@@ -700,7 +700,8 @@ export async function agyRenew(home: string, command = "agy"): Promise<void> {
     await mkdir(join(gemini, "antigravity-cli"), { recursive: true });
     const marked = agyTokenIn(gemini);
     await writePrivateSoon(marked, JSON.stringify({ ...parsed, token: { ...parsed.token, expiry: "1970-01-01T00:00:00Z" } }));
-    const env: Record<string, string> = { ...cleanEnv(SCRUBBED), HOME: dir, ANTIGRAVITY_GEMINI_DIR: gemini, AGY_CLI_DISABLE_AUTO_UPDATE: "1", ...AGY_FILE_TOKENS };
+    // USERPROFILE is HOME's twin on Windows, where `agy` resolves its home from it, not from HOME.
+    const env: Record<string, string> = { ...cleanEnv(SCRUBBED), HOME: dir, USERPROFILE: dir, ANTIGRAVITY_GEMINI_DIR: gemini, AGY_CLI_DISABLE_AUTO_UPDATE: "1", ...AGY_FILE_TOKENS };
     await new Promise<void>((resolve, reject) => {
       execFile(command, ["models"], { env, cwd: dir, timeout: 30_000 }, (error) => (error ? reject(error) : resolve()));
     });
@@ -1317,6 +1318,8 @@ async function probeAgyNoCatalog(command: string, options: OpenOptions, signal?:
     ...expandRoute(profileEnv(options.profile, "agy"), options.route),
   });
   baseEnv.HOME = agyHome(options.profile.home);
+  // (Windows: its home is USERPROFILE's, HOME aside)
+  baseEnv.USERPROFILE = agyHome(options.profile.home);
   baseEnv.ANTIGRAVITY_GEMINI_DIR = geminiDir(options.profile.home);
   Object.assign(baseEnv, AGY_FILE_TOKENS);
   baseEnv.AGY_CLI_DISABLE_AUTO_UPDATE = "1";

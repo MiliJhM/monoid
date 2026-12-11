@@ -301,4 +301,6 @@ test "parity(accounts-config): profile_view strips legacy machine tags via strip
   debug_assert(field(v2, "name") == "Claude Code", "machine=true strips Local prefix in profile_view")
   let v3 = view_of("{\"id\":\"m3\",\"name\":\"a@x.com（本机）\",\"runtime\":\"claude\",\"home\":\"homes/m3\",\"machine\":false,\"access\":{\"kind\":\"subscription\"}}")
   debug_assert(field(v3, "name") == "a@x.com（本机）", "machine=false preserves （本机） in profile_view")
+  let v4 = view_of("{\"id\":\"ag\",\"runtime\":\"agy\",\"home\":\"homes/ag\",\"access\":{\"kind\":\"subscription\"}}")
+  debug_assert(field(v4, "loginCommand") == "AGY_CLI_FORCE_FILE_TOKEN_STORAGE=1 SSH_CLIENT='127.0.0.1 0 0' HOME=/tmp/d/homes/ag/agy USERPROFILE=/tmp/d/homes/ag/agy agy", "an agy subscription's login command sets HOME and USERPROFILE (Windows resolves its home from the latter): " + field(v4, "loginCommand"))
 }

@@ -535,6 +535,31 @@ describe("the accounts routes", { concurrency: true }, () => {
     }
   });
 
+  test("a sign-in whose allowance read finds it over clears the stale done job even when its check passed", async () => {
+    const dir = temp("routes");
+    const approved = approval(dir);
+    const codex = () => ({ rateLimits: async () => ({}), resetQuota: async () => ({}), models: async () => ({ models: [], efforts: new Map() }), loginChanged: async () => {} });
+    const t = await rig({
+      data: dir,
+      approval: approved.path,
+      codex,
+      // (the post-sign-in check passes; the allowance read after it is refused as signed out)
+      check: async () => ({ state: "ok", detail: "ok", models: [], checkedAt: Date.now() }),
+      readQuota: async () => ({ state: "unavailable", windows: [], detail: "revoked", checkedAt: 0, signedOut: true }),
+      urls: { ...URLS, chatgpt: "http://127.0.0.1:1" },
+    });
+    try {
+      await t.call("PUT", "/profiles/cxs", { runtime: "codex", access: { kind: "subscription" } });
+      await t.call("POST", "/profiles/cxs/login");
+      await waitFor(t, "cxs", "needs_approval");
+      await approved.approve();
+      await until(() => t.view("cxs")!.login === null && t.view("cxs")!.check.state === "login", "stale done job cleared after allowance found the login over");
+      assert.equal((await t.call("GET", "/profiles/cxs/login"))[1].job, null);
+    } finally {
+      await t.close();
+    }
+  });
+
   /// The sign-in as its page reads it, once in `state`: read again each time the accounts say something changed.
   async function waitFor(t: Rig, id: string, state: string): Promise<any> {
     let last: any;

@@ -191,6 +191,7 @@ describe("allowances and renewing", { concurrency: true }, () => {
     const ran = JSON.parse(readFileSync(dump, "utf8").trim().split("\n")[0]!);
     assert.deepEqual(ran.args, ["--log-file", devNull, "-p", "/usage", "--output-format", "json"]);
     assert.equal(ran.home, agyHome(home));
+    assert.equal(ran.userProfile, agyHome(home), "on Windows `agy` resolves its home from USERPROFILE, not HOME");
     assert.equal(ran.geminiDir, geminiDir(home));
     assert.equal(ran.fileTokens, AGY_FILE_TOKENS.SSH_CLIENT);
     assert.equal(ran.forceFileTokens, AGY_FILE_TOKENS.AGY_CLI_FORCE_FILE_TOKEN_STORAGE);
@@ -394,7 +395,7 @@ describe("allowances and renewing", { concurrency: true }, () => {
       const kq = await checkQuota(keyringProfile, { HOME: temp("agy-real-home"), PATH: fakePath, FAKE_DUMP: keyringDump }, undefined, URLS, "zh");
       assert.equal(kq.state, "ok");
       const kran = JSON.parse(readFileSync(keyringDump, "utf8").trim().split("\n")[0]!);
-      assert.deepEqual([kran.home, kran.geminiDir, kran.fileTokens, kran.forceFileTokens], [agyHome(keyringHome), geminiDir(keyringHome), AGY_FILE_TOKENS.SSH_CLIENT, AGY_FILE_TOKENS.AGY_CLI_FORCE_FILE_TOKEN_STORAGE]);
+      assert.deepEqual([kran.home, kran.userProfile, kran.geminiDir, kran.fileTokens, kran.forceFileTokens], [agyHome(keyringHome), agyHome(keyringHome), geminiDir(keyringHome), AGY_FILE_TOKENS.SSH_CLIENT, AGY_FILE_TOKENS.AGY_CLI_FORCE_FILE_TOKEN_STORAGE]);
       assert.equal(readFileSync(agyToken(keyringHome), "utf8"), kept);
 
       const otherHome = temp("agy-quota-other");

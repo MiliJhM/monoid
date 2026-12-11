@@ -2716,7 +2716,17 @@ test("a Google account's tier, as people know its plan; a sign-in's file whole o
   const home = join(data, "renew-company");
   mkdirSync(join(geminiDir(home), "antigravity-cli"), { recursive: true });
   writeFileSync(agyToken(home), JSON.stringify({ ...stored, token: { access_token: "old", refresh_token: "r", expiry: "2020-01-01T00:00:00Z" } }));
-  await agyRenew(home, join(fileURLToPath(new URL("./fake", import.meta.url)), "agy"));
+  const renewDump = join(data, "renew-dump");
+  const hadDump = process.env.FAKE_DUMP;
+  process.env.FAKE_DUMP = renewDump;
+  try {
+    await agyRenew(home, join(fileURLToPath(new URL("./fake", import.meta.url)), "agy"));
+  } finally {
+    if (hadDump === undefined) delete process.env.FAKE_DUMP;
+    else process.env.FAKE_DUMP = hadDump;
+  }
+  const renewRan = JSON.parse(readFileSync(renewDump + ".renew", "utf8").trim());
+  assert.deepEqual([renewRan.home, renewRan.userProfile], [join(agyHome(home), "renewing"), join(agyHome(home), "renewing")], "on Windows `agy` resolves its home from USERPROFILE, not HOME");
   const renewed = JSON.parse(readFileSync(agyToken(home), "utf8"));
   assert.deepEqual([renewed.token.access_token, renewed.token.refresh_token, renewed.project_id, renewed.region, renewed.user_tier, renewed.tier_display_name], ["renewed", "r", "p", "us-central1", "gcp-ge-ultra-tier", "Gemini Enterprise Ultra"]);
 });
@@ -2734,7 +2744,7 @@ test("a Google account's sign-in: refused at once where there is no terminal; wi
   }
   const q = await checkQuota({ id: "p", runtime: "agy", home: join(data, "no-signin"), access: { kind: "subscription" } } as never, {}, undefined, undefined, "en");
   assert.deepEqual([q.state, q.detail], ["unavailable", tr("en", "station.quota.signInExpired")]);
-  assert.equal(loginCommand("agy", "/h"), `AGY_CLI_FORCE_FILE_TOKEN_STORAGE=1 SSH_CLIENT='${AGY_FILE_TOKENS.SSH_CLIENT}' HOME=/h/agy agy`);
+  assert.equal(loginCommand("agy", "/h"), `AGY_CLI_FORCE_FILE_TOKEN_STORAGE=1 SSH_CLIENT='${AGY_FILE_TOKENS.SSH_CLIENT}' HOME=${join("/h", "agy")} USERPROFILE=${join("/h", "agy")} agy`);
 });
 
 test("an Antigravity CLI account's Gemini and Claude / GPT windows weigh only on their own models in the pool", () => {
